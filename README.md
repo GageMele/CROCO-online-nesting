@@ -11,11 +11,12 @@ best CPU count and MPI layout on Ibex.
   [croco-child-D2](https://github.com/GageMele/croco-child-D2) (offline D2),
   [croco-skeleton](https://github.com/GageMele/croco-skeleton) (shared workflow)
 
-Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1` (not created yet).
+Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1`.
 
 ## Status
 
 | Date | Step | State |
 |---|---|---|
 | 30 Nov 2026 | N1 inventory | done: [findings](docs/N1_FINDINGS.md) |
-| 30 Nov 2026 | N2 AGRIF source checks + D1/D2 AGRIF grids | ready to paste |
+| 30 Nov 2026 | N2 AGRIF source checks + D1/D2 AGRIF grids (v1) | done: pytools moved the D2 box 1 km south and raised hmin to 9.6 m |
+| 30 Nov 2026 | N2d D1/D2 grids v2 (box from the corners, hmin 5 m) | ready to paste |

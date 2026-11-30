@@ -6,7 +6,10 @@ output is pasted back into the project thread for review.
 | Step | File | Status | What |
 |---|---|---|---|
 | N1 | [step_N1_inventory.sh](step_N1_inventory.sh) | done 30 Nov | Writes `~/n1_inventory.py` (hash-checked) and runs it. Read-only; the full output is also saved to `~/n1_inventory_out.txt` |
-| N2 | [step_N2_grids.sh](step_N2_grids.sh) | ready | Writes `~/n2_grids.py` (hash-checked), runs `check` (read-only source and start-state answers, saved to `~/n2_check_out.txt`), then `submit` (queues one 1-core grid job, ~10 min, writes only under `WORK/ONLINE_NEST_R1`). Pasting again only refuses to resubmit |
-| N2b | [step_N2b_grid_status.sh](step_N2b_grid_status.sh) | repeatable | Grid job state, the review numbers and `AGRIF_FixedGrids.in`. Read-only |
+| N2 | [step_N2_grids.sh](step_N2_grids.sh) | done 30 Nov (v1 grids) | Writes `~/n2_grids.py` (hash-checked), runs `check` (read-only source and start-state answers, saved to `~/n2_check_out.txt`), then `submit` (queues one 1-core grid job, ~10 min, writes only under `WORK/ONLINE_NEST_R1`). Pasting again only refuses to resubmit |
+| N2b | [step_N2b_grid_status.sh](step_N2b_grid_status.sh) | done | v1 grid job state, review numbers, `AGRIF_FixedGrids.in`, zoom.F child initialisation. Read-only |
+| N2c | [step_N2c_pytools_agrif_code.sh](step_N2c_pytools_agrif_code.sh) | done | Prints the croco_pytools AGRIF index and hmin code. Read-only |
+| N2d | [step_N2d_grids_v2.sh](step_N2d_grids_v2.sh) | ready | Writes `~/n2_grids_v2.py` (hash-checked) and queues one 1-core job (~10 min). Builds D1/D2 v2 in `ONLINE_NEST_R1/grids_v2` with a one-line-patched pytools copy in `ONLINE_NEST_R1/pytools_hmin`. v1 `grids/` is left as is. Pasting again only refuses to resubmit |
+| N2e | [step_N2e_grids_v2_status.sh](step_N2e_grids_v2_status.sh) | repeatable | v2 job state, the patched pytools lines, review numbers, layouts, `AGRIF_FixedGrids.in`. Read-only |
 
 The Python inside each step is identical to the file in [`../scripts/`](../scripts/).
