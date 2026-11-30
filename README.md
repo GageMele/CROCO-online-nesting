@@ -1,0 +1,20 @@
+# CROCO online nesting: D0 > D1 > D2 (AGRIF)
+
+One CROCO run with three nested grids around the KAUST reefs and Al Fahal reef, central
+Red Sea: D0 (~1 km, the parent), D1 (~200 m) and D2 (~40 m), each on its newest
+remove-restore multibeam bathymetry, coupled online with AGRIF. First goal: find the
+best CPU count and MPI layout on Ibex.
+
+- [Plan and design](docs/PLAN.md)
+- [Paste steps](paste_steps/README.md): the exact blocks pasted on the Ibex login node
+- Related: [croco-parent-D0](https://github.com/GageMele/croco-parent-D0) (D0 and offline D1),
+  [croco-child-D2](https://github.com/GageMele/croco-child-D2) (offline D2),
+  [croco-skeleton](https://github.com/GageMele/croco-skeleton) (shared workflow)
+
+Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1` (not created yet).
+
+## Status
+
+| Date | Step | State |
+|---|---|---|
+| 30 Nov 2026 | N1 inventory | ready to paste |
