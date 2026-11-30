@@ -17,4 +17,5 @@ Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1` (not 
 
 | Date | Step | State |
 |---|---|---|
-| 30 Nov 2026 | N1 inventory | ready to paste |
+| 30 Nov 2026 | N1 inventory | done: [findings](docs/N1_FINDINGS.md) |
+| 30 Nov 2026 | N2 AGRIF source checks + D1/D2 AGRIF grids | ready to paste |

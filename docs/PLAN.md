@@ -1,7 +1,6 @@
 # Plan: online (AGRIF) D0 > D1 > D2 nesting and its MPI benchmark
 
-Written 30 November 2026. Status: **step N1 (read-only inventory) ready to paste.**
-Nothing has been run on Ibex for this repository yet.
+Written 30 November 2026. Status: **N1 done ([findings](N1_FINDINGS.md)); N2 (AGRIF source checks and the D1/D2 AGRIF grids) ready to paste.**
 
 ## What was asked
 
@@ -21,8 +20,8 @@ boundary files are made for D1 or D2.
 | | D0 (root) | D1 (level 1) | D2 (level 2) |
 |---|---|---|---|
 | Resolution | ~1 km (1/103.8° × 1/112°) | ~200 m (refinement 5) | ~40 m (refinement 5) |
-| Interior cells (xi × eta) | 576 × 448 (fixed) | **360 × 480** proposed | **240 × 400** or **260 × 410**, decided after N1 |
-| Position | 35.20–40.75 °E, 20–24 °N | D0 psi cells i 343–415, j 207–303: 38.5050–39.1987 °E, 21.8482–22.7054 °N | D1 psi cells around Gage's corners 38.8926–38.9917 °E, 22.1900–22.3367 °N |
+| Interior cells (xi × eta) | 576 × 448 (fixed) | **360 × 480** | **260 × 410** (uneven MPI tiles are allowed, so the requested box is kept) |
+| Position | 35.20–40.75 °E, 20–24 °N | D0 psi cells i 343–415, j 207–303: 38.5050–39.1987 °E, 21.8482–22.7054 °N | D1 psi cells i 201–253, j 191–273: 38.8923–38.9925 °E, 22.1893–22.3357 °N (requested corners 38.8926–38.9917 °E, 22.1900–22.3367 °N) |
 | Bathymetry | **grid B**: whole Red Sea multibeam + Allen merged into GEBCO_2026 by remove-restore (`WORK/REDSEA_BATHY_R1/d0_grid`, job 56463140) | `topo_newbathy_merged.nc`: the reef remove-restore gap-filled product (37 m) padded with GEBCO, the source of D1 grid B | same file as D1 (as the offline D2 grids) |
 | Vertical | 32 levels, θs 7, θb 2, hc 200 m | same (AGRIF requires it) | same |
 | Time step | 60 s | 5 s (time refinement 12) | 2.5 s (refinement 2); 1.67 s (3) as the safe option |
@@ -37,9 +36,11 @@ Why these sizes:
 - CROCO splits **every grid** into the same `NP_XI × NP_ETA` tiles, and all ranks
   work on one grid at a time. So the MPI layout has to suit all three grids.
   360 × 480 divides by 4, 6, 8, 12 and 24 in xi and by 4, 8 and 16 in eta, like D0.
-  If N1 shows this CROCO needs exact division, D2 becomes 240 × 400 (about 0.3 km
-  shorter on each side than the requested box); if uneven tiles are allowed, D2 keeps
-  the requested box at 260 × 410.
+  N1 showed CROCO 2.1.3 allows uneven tiles, so D2 keeps the requested box at
+  260 × 410 (edges within 0.15 km of the requested corners).
+- `EXACT_RESTART` cannot be used with AGRIF in CROCO 2.1.3, so the AGRIF build drops it.
+- D1 keeps the offline D1 settings (GSHHG land mask, hmin 5 m); D2 keeps the offline D2
+  land mask from the reef bathymetry, with hmin 5 m (the h5 grid met the rx0 target).
 - The D1 box is the offline D1 box moved onto D0's lattice (at most 1.3 km
   difference on any side).
 
@@ -82,13 +83,13 @@ the singleton-lane pattern of the D0 and D2 speed tests, 1 model day per run wit
 | Output | output off | Cost of writing three grids |
 | Two-way | `AGRIF_2WAY` on | Cost of feedback |
 
-Land-tile removal (`MPI_NOLAND`) is probably not available with AGRIF; N1 checks.
+Land-tile removal (`MPI_NOLAND`) exists in this version but would have to suit all three grids; not tried at first.
 
 ## Steps
 
 | Step | What | Where |
 |---|---|---|
-| N1 | Read-only inventory: CROCO version and AGRIF pieces, uneven-tile rule, tide guards, croco_pytools AGRIF support, grid B and the reef bathymetry, start states, forcing | login node |
+| N1 (done) | Read-only inventory: CROCO version and AGRIF pieces, uneven-tile rule, tide guards, croco_pytools AGRIF support, grid B and the reef bathymetry, start states, forcing | login node |
 | N2 | Build the D1 and D2 AGRIF grids with croco_pytools (`is_agrif`, `agrif_level` 1 and 2), check psi alignment, edge depths against the parent, `rx0`; write `AGRIF_FixedGrids.in` for two levels | one short job |
 | N3 | Compile one AGRIF executable (R4 source + `AGRIF`, D0 param sizes, one layout); 2-model-hour smoke run | build job + one run |
 | N4 | Builds for every layout; the 1-day benchmark runs | jobs, singleton lane |
