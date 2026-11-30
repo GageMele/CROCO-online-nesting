@@ -3,6 +3,23 @@
 The exact shell blocks pasted on the Ibex login node. Each is safe to paste whole; the
 output is pasted back into the project thread for review.
 
+## How Gage runs a step (give these exact lines with every new step)
+
+On the PC, in PowerShell (files downloaded to `Downloads`):
+
+```
+scp $HOME\Downloads\step_XX.sh meleg@ilogin.ibex.kaust.edu.sa:~/
+ssh meleg@ilogin.ibex.kaust.edu.sa
+```
+
+On Ibex:
+
+```
+cd ~
+sed -i 's/\r$//' step_XX.sh
+bash step_XX.sh
+```
+
 | Step | File | Status | What |
 |---|---|---|---|
 | N1 | [step_N1_inventory.sh](step_N1_inventory.sh) | done 30 Nov | Writes `~/n1_inventory.py` (hash-checked) and runs it. Read-only; the full output is also saved to `~/n1_inventory_out.txt` |
