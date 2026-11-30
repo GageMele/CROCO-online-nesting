@@ -73,6 +73,16 @@ def sha(p):
 
 
 # ---------------------------------------------------------------- patched pytools
+def writable(top):
+    """Give the user write permission on our own copied folder (not following links into the original)."""
+    for d, dirs, files in os.walk(top):
+        os.chmod(d, os.stat(d).st_mode | 0o700)
+        for f in files:
+            q = os.path.join(d, f)
+            if not os.path.islink(q):
+                os.chmod(q, os.stat(q).st_mode | 0o600)
+
+
 def patch_pytools():
     """Copy of prepro/: make_grid.py and Modules/ copied (Python puts the real script folder on sys.path),
     everything else linked. One line of Modules/grid_tools.py changed."""
@@ -85,7 +95,8 @@ def patch_pytools():
     for i in range(max(0, k - 14), min(len(lines), k + 25)):
         print(f'{i + 1:5d}  {lines[i]}', flush=True)
     req(n == 1, f'expected one "{PATCH_OLD}" in {src}, found {n}')
-    if PATCHED.exists():
+    if PATCHED.parent.exists():
+        writable(PATCHED.parent)
         shutil.rmtree(PATCHED.parent)
     PATCHED.mkdir(parents=True)
     for p in PREPRO.iterdir():
@@ -95,6 +106,7 @@ def patch_pytools():
             shutil.copy2(p, PATCHED / p.name)
         elif p.name != '__pycache__':
             (PATCHED / p.name).symlink_to(p)
+    writable(PATCHED)  # the pytools files are read-only for us; copies keep that mode
     g = PATCHED / 'Modules/grid_tools.py'
     g.write_text(t.replace(PATCH_OLD, PATCH_NEW))
     print(f'patched {g}: "{PATCH_OLD}" -> "{PATCH_NEW}"', flush=True)
@@ -320,7 +332,14 @@ def plot(d0, d1, d2):
 
 # ---------------------------------------------------------------- submit / status
 def submit():
-    req(not (GRIDS / 'jobs.json').exists(), f'{GRIDS}/jobs.json exists: already submitted (use the status step)')
+    js = GRIDS / 'jobs.json'
+    if js.exists():  # a failed earlier attempt that built nothing may be retried; anything else is left alone
+        old = json.loads(js.read_text())['grid']
+        st = subprocess.run(['sacct', '-j', old, '-X', '-n', '-o', 'State'], capture_output=True, text=True).stdout.split()
+        req(st and st[0] in ('FAILED', 'CANCELLED', 'TIMEOUT', 'OUT_OF_MEMORY') and not (GRIDS / 'L1').exists(),
+            f'{js} exists for job {old} ({st[:1]}): already submitted (use the status step)')
+        js.rename(GRIDS / f'jobs_{old}_{st[0].lower()}.json')
+        print(f'earlier job {old} {st[0]} before building anything; set aside, resubmitting', flush=True)
     for p, s in SHA.items():
         req(p.exists() and sha(p).startswith(s), f'{p} missing or changed since N1')
     req((PREPRO / 'Modules/grid_tools.py').read_text().count(PATCH_OLD) == 1, 'grid_tools.py does not have the line to patch')
