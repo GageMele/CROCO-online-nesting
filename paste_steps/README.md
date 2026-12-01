@@ -30,5 +30,5 @@ bash step_XX.sh
 | N2e | [step_N2e_grids_v2_status.sh](step_N2e_grids_v2_status.sh) | repeatable | v2 job state, the patched pytools lines, review numbers, layouts, `AGRIF_FixedGrids.in`. Read-only |
 
 The Python inside each step is identical to the file in [`../scripts/`](../scripts/).
-| N3 | [step_N3_smoke.sh](step_N3_smoke.sh) | ready | Writes `~/n3_smoke.py` (hash-checked); checks the nb32 July 2024 start, prints the R4 keys and the source lines on child forcing; queues the AGRIF build (8 cores, up to 2 h), the child-inputs job (1 core) and the 2-hour smoke run (96 ranks, one Turin node) after both. Writes only under `ONLINE_NEST_R1/n3_smoke` |
+| N3 | [step_N3_smoke.sh](step_N3_smoke.sh) | ready (2nd version: first try 56841313-15 stopped on the cppdefs.h order and missing s-levels in the restart; pasting again sets that try aside) | Writes `~/n3_smoke.py` (hash-checked); checks the nb32 July 2024 start, prints the R4 keys and the source lines on child forcing; queues the AGRIF build (8 cores, up to 2 h), the child-inputs job (1 core) and the 2-hour smoke run (96 ranks, one Turin node) after both. Writes only under `ONLINE_NEST_R1/n3_smoke` |
 | N3b | [step_N3b_smoke_status.sh](step_N3b_smoke_status.sh) | repeatable | Waits until the three N3 jobs are done, then prints the build, inputs and run results. Read-only |

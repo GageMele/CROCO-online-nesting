@@ -147,9 +147,25 @@ def scoord(src):
             return np.asarray(src.getncattr(k), 'f8')
         return None
     s = {k: get(k) for k in ('hc', 'sc_r', 'Cs_r', 'sc_w', 'Cs_w', 'Vtransform', 'theta_s', 'theta_b')}
-    req(all(s[k] is not None for k in ('hc', 'sc_r', 'Cs_r', 'sc_w', 'Cs_w')), f'restart lacks s-coordinate info: {[k for k in s if s[k] is None]}')
+    print('restart s-coordinate info present:', [k for k in s if s[k] is not None], flush=True)
+    # missing pieces: CROCO NEW_S_COORD (Vtransform 2) with the croco.in values theta_s 7, theta_b 2, hc 200
+    ths = 7.0 if s['theta_s'] is None else float(np.ravel(s['theta_s'])[0])
+    thb = 2.0 if s['theta_b'] is None else float(np.ravel(s['theta_b'])[0])
+    s['hc'] = 200.0 if s['hc'] is None else float(np.ravel(s['hc'])[0])
     s['Vtransform'] = 2 if s['Vtransform'] is None else int(np.ravel(s['Vtransform'])[0])
-    s['hc'] = float(np.ravel(s['hc'])[0])
+    N = int(src.dimensions['s_rho'].size)
+    calc = {'sc_r': (np.arange(1, N + 1) - N - 0.5) / N, 'sc_w': (np.arange(0, N + 1) - N) / N}
+    for k in ('r', 'w'):
+        sc = calc['sc_' + k]
+        csrf = (1 - np.cosh(ths * sc)) / (np.cosh(ths) - 1) if ths > 0 else -sc ** 2
+        calc['Cs_' + k] = (np.exp(thb * csrf) - 1) / (1 - np.exp(-thb)) if thb > 0 else csrf
+    for k, v in calc.items():
+        if s[k] is not None and np.size(s[k]) == v.size:
+            print(f'  {k}: restart vs computed max difference {np.abs(np.ravel(s[k]) - v).max():.2e}', flush=True)
+        else:
+            s[k] = v
+    req(s['Vtransform'] == 2, f'Vtransform {s["Vtransform"]}: the computed levels assume 2 (NEW_S_COORD)')
+    s.update(theta_s=ths, theta_b=thb)
     return s
 
 
@@ -353,9 +369,15 @@ test "$(grep -c '^#define EXACT_RESTART *$' $C)" = 1
 L=$(grep -n '^#define EXACT_RESTART *$' $C | cut -d: -f1)
 I=$(grep -n -E '^# *include +"cppdefs_dev.h"' $C | head -1 | cut -d: -f1)
 echo "EXACT_RESTART line $L, cppdefs_dev.h include line $I" | tee $B/EVIDENCE/cppdefs_edit.txt
-[ -n "$I" ] && [ -n "$L" ] && [ "$L" -lt "$I" ] || { echo "STOP: EXACT_RESTART is not before the cppdefs_dev.h include"; exit 1; }
-sed -i "${L}s/.*/#undef EXACT_RESTART  \/* ONLINE_NEST_R1: AGRIF cannot use EXACT_RESTART *\/\n#define AGRIF\n#undef AGRIF_2WAY/" $C
-sed -n "$((L-3)),$((L+4))p" $C | tee -a $B/EVIDENCE/cppdefs_edit.txt
+[ -n "$I" ] && [ -n "$L" ] || { echo "STOP: EXACT_RESTART or the cppdefs_dev.h include not found"; exit 1; }
+sed -n "$((I-6)),$((L+3))p" $C | sed 's/^/  before| /' | tee -a $B/EVIDENCE/cppdefs_edit.txt
+# EXACT_RESTART off where R4 defines it; AGRIF on just before cppdefs_dev.h (after the configuration blocks,
+# which #undef AGRIF, and before the AGRIF defaults in cppdefs_dev.h)
+sed -i "${L}s/.*/#undef EXACT_RESTART  \/* ONLINE_NEST_R1: AGRIF cannot use EXACT_RESTART *\//" $C
+sed -i "${I}i #undef AGRIF_2WAY" $C
+sed -i "${I}i #define AGRIF  /* ONLINE_NEST_R1: online nesting D0 > D1 > D2, 1-way */" $C
+sed -n "$((I-6)),$((L+5))p" $C | sed 's/^/  after | /' | tee -a $B/EVIDENCE/cppdefs_edit.txt
+test "$(grep -c '^#define EXACT_RESTART' $C)" = 0
 n=0
 for old in @OLDPATHS@; do
   c=$(grep -c "$old" $B/SOURCE/OCEAN/jobcomp || true); n=$((n+c))
@@ -467,7 +489,19 @@ def render(t, run):
 
 def submit():
     js = N3 / 'jobs.json'
-    req(not js.exists(), f'{js} exists: already submitted (use the status step)')
+    if js.exists():  # an earlier try whose build or inputs failed (so the run never started) may be retried
+        j = json.loads(js.read_text())
+        st = {k: (subprocess.run(['sacct', '-j', v, '-X', '-n', '-o', 'State'], capture_output=True, text=True).stdout.split() or ['?'])[0]
+              for k, v in j.items()}
+        bad = ('FAILED', 'CANCELLED', 'TIMEOUT', 'OUT_OF_MEMORY')
+        req((st['build'] in bad or st['inputs'] in bad) and st['run'] in ('PENDING', 'CANCELLED', 'CANCELLED+'),
+            f'{js} exists for jobs {j} ({st}): already submitted (use the status step)')
+        if st['run'] == 'PENDING':
+            subprocess.run(['scancel', j['run']])
+        js.rename(N3 / f'jobs_{j["build"]}_failed.json')
+        if INP.exists():
+            INP.rename(N3 / f'inputs.failed_{j["inputs"]}')
+        print(f'earlier try {j} ({st}) set aside; its waiting run job cancelled; resubmitting', flush=True)
     for p, s in SHA.items():
         req(p.exists() and sha(p).startswith(s), f'{p} missing or changed since N2d')
     run = nb32_run()
@@ -538,5 +572,5 @@ if __name__ == '__main__':
     else:
         {'submit': submit, 'inputs': inputs, 'status': status}[cmd]()
 PYEOF
-if ! sha256sum ~/n3_smoke.py | grep -q ^082975392c3d120d; then echo 'STOP: the script did not copy cleanly. Upload step N3 again.'
+if ! sha256sum ~/n3_smoke.py | grep -q ^8bb8bf3d1cfd4aba; then echo 'STOP: the script did not copy cleanly. Upload step N3 again.'
 else $PY -B ~/n3_smoke.py submit 2>&1 | cut -c1-300; fi
