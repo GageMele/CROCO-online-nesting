@@ -1,6 +1,6 @@
 # Plan: online (AGRIF) D0 > D1 > D2 nesting and its MPI benchmark
 
-Written 30 November 2026. Status: **N1 and N2 done (grids v2 in `ONLINE_NEST_R1/grids_v2/SET`); N3 (AGRIF build + 2-hour smoke run) ready to paste.**
+Written 30 November 2026. Status: **N1 and N2 done (grids v2 in `ONLINE_NEST_R1/grids_v2/SET`); N3 AGRIF build and child initial files done; the first smoke run blew up in D2 after 51 model minutes (D2 dt 2.5 s), N3c tests a shorter D2 step, a shorter barotropic step, and D0 > D1 alone.**
 
 ## What was asked
 
