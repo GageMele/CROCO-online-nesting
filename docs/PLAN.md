@@ -1,6 +1,6 @@
 # Plan: online (AGRIF) D0 > D1 > D2 nesting and its MPI benchmark
 
-Written 30 November 2026. Status: **N1 done ([findings](N1_FINDINGS.md)); N2 grids built once (v1, see below); N2d rebuilds them (v2) ready to paste.**
+Written 30 November 2026. Status: **N1 and N2 done (grids v2 in `ONLINE_NEST_R1/grids_v2/SET`); N3 (AGRIF build + 2-hour smoke run) ready to paste.**
 
 ## What was asked
 
@@ -20,8 +20,8 @@ boundary files are made for D1 or D2.
 | | D0 (root) | D1 (level 1) | D2 (level 2) |
 |---|---|---|---|
 | Resolution | ~1 km (1/103.8° × 1/112°) | ~200 m (refinement 5) | ~40 m (refinement 5) |
-| Interior cells (xi × eta) | 576 × 448 (fixed) | **360 × 505** (v2; croco_pytools moved the edges, see below) | **260 × 415** (v2; uneven MPI tiles are allowed, so the requested box is kept) |
-| Position | 35.20–40.75 °E, 20–24 °N | D0 psi cells i 343–415, j 206–307: 38.5049–39.1987 °E, 21.8393–22.7411 °N | D1 psi cells i 201–253, j 196–279 (computed from the corners on the real D1): about 38.8923–38.9925 °E, 22.1893–22.3375 °N (requested corners 38.8926–38.9917 °E, 22.1900–22.3367 °N, all inside) |
+| Interior cells (xi × eta) | 576 × 448 (fixed) | **360 × 505** (v2; croco_pytools moved the edges, see below) | **260 × 420** (v2; pytools moved the south edge one more D1 cell; the requested box is inside with 27-282 m to spare) |
+| Position | 35.20–40.75 °E, 20–24 °N | D0 psi cells i 343–415, j 206–307: 38.5049–39.1987 °E, 21.8393–22.7411 °N | D1 psi cells i 201–253, j 195–279 (from the corners on the real D1): 38.8923–38.9925 °E, 22.1875–22.3375 °N (requested corners 38.8926–38.9917 °E, 22.1900–22.3367 °N, all inside) |
 | Bathymetry | **grid B**: whole Red Sea multibeam + Allen merged into GEBCO_2026 by remove-restore (`WORK/REDSEA_BATHY_R1/d0_grid`, job 56463140) | `topo_newbathy_merged.nc`: the reef remove-restore gap-filled product (37 m) padded with GEBCO, the source of D1 grid B | same file as D1 (as the offline D2 grids) |
 | Vertical | 32 levels, θs 7, θb 2, hc 200 m | same (AGRIF requires it) | same |
 | Time step | 60 s | 5 s (time refinement 12) | 2.5 s (refinement 2); 1.67 s (3) as the safe option |

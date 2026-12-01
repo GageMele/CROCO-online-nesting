@@ -19,4 +19,5 @@ Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1`.
 |---|---|---|
 | 30 Nov 2026 | N1 inventory | done: [findings](docs/N1_FINDINGS.md) |
 | 30 Nov 2026 | N2 AGRIF source checks + D1/D2 AGRIF grids (v1) | done: pytools moved the D2 box 1 km south and raised hmin to 9.6 m |
-| 30 Nov 2026 | N2d D1/D2 grids v2 (box from the corners, hmin 5 m) | ready to paste |
+| 1 Dec 2026 | N2d D1/D2 grids v2 | done: D1 360 × 505, D2 260 × 420 covering the requested box, hmin 5 m |
+| 1 Dec 2026 | N3 AGRIF build, child initial files, 2-hour smoke run | ready to paste |
