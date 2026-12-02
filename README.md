@@ -22,5 +22,6 @@ Work folder on Ibex: `/ibex/project/c2383/CROCO_SETUP/WORK/ONLINE_NEST_R1`.
 | 1 Dec 2026 | N2d D1/D2 grids v2 | done: D1 360 × 505, D2 260 × 420 covering the requested box, hmin 5 m |
 | 1 Dec 2026 | N3 AGRIF build, child initial files, 2-hour smoke run | build and inputs OK; run 56845973 reached 51 model minutes, then D2 blew up (STEP2D, 107 m/s near 38.92 E 22.20 N) |
 | 2 Dec 2026 | N3c three 2-hour variants | D2 dt 1.67 s (time refinement 3) stable, 552 s wall for 2 h at 96 ranks (6623 s per model day with 15-min output); D0 > D1 only stable, 3446 s per model day; D2 NDTFAST 45 crashed at the first step (malloc error, dropped). D1 max speed 2.95 m/s, D2 2.69 m/s |
-| 2 Dec 2026 | N3e where the fast currents are; two 1-day runs (D1 dt 5 s or 10 s, D2 dt 1.67 s) | speeds: D0 <= 1.02 m/s; D1 0.9 -> 2.7 m/s within 15 minutes, mostly at the seabed at 300-600 m in the channel east of 38.9 E (start-up adjustment, as in the offline D1 new-bathymetry test); D2 up to 2.75 m/s. Day runs 56910502 / 56910503 running |
-| 2 Dec 2026 | N4a MPI layout builds (7 layouts) | ready to paste |
+| 2 Dec 2026 | N3e two 1-day runs | D1 dt 5 s / D2 dt 1.67 s: stable for 1 model day, 8445 s wall per model day at 96 ranks (12x8, hourly output). D1 start-up transient fades (cells > 1.5 m/s: 2551 at hour 2, about 40 from hour 9) but a 2 m/s bottom jet stays 1 cell inside D1 near 38.80 E 22.74 N. D2 surface currents > 1.5 m/s grow again from hour 19 (1.8k to 23k cells by hour 24, max 2.7 m/s). D1 dt 10 s blew up after 84 model minutes (D1 101 m/s) |
+| 2 Dec 2026 | N4a MPI layout builds | all 7 built (8x6, 8x12, 6x16, 4x24, 12x16, 16x12, 8x24) |
+| 2 Dec 2026 | N4c timing runs (11 runs, 48-192 ranks) and D2 surface check | ready to paste |
