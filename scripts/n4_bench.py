@@ -4,7 +4,13 @@
     PY -B n4_bench.py builds   login node: queue one build per MPI layout (8 cores each, in parallel)
     PY -B n4_bench.py status   build states and results
     PY -B n4_bench.py runs     login node: D2 surface-current check of the 1-day run, then queue the timing runs
-    PY -B n4_bench.py rstatus  timing table (and the D2 check again)
+    PY -B n4_bench.py rstatus  timing table: every run, then per layout the fastest and median run
+    PY -B n4_bench.py more     (N4e) D2 check again; builds 3x32 and 2x48; 3 more runs of the 6 best 96-rank layouts
+                               and one whole-node (exclusive) 96-rank run of 4x24 and 8x12
+
+N4c showed that runs share Turin nodes with other jobs and the same layout varied up to 2x (12x8: 5565 and 11040
+s per model day), so N4e repeats each layout 3 more times, records the node load and the number of other jobs on
+the node at the start, and ranks layouts by their fastest run (the least disturbed one).
 
 Timing runs (N4c): the stable N3e setup (D1 dt 5 s, D2 dt 1.67 s; D1 dt 10 s blew up), 1 model hour from
 1 July 2024, history off, energy lines every 10 model minutes. Seconds per model day are measured from the first
@@ -197,6 +203,7 @@ module load @MODULES@
 cd $RUN
 ulimit -s unlimited
 { hostname; lscpu; scontrol show job $SLURM_JOB_ID; module list; echo exe=$EXE; } > EVIDENCE/environment.txt 2>&1
+LOAD=$(cut -d' ' -f1 /proc/loadavg); OTHER=$(squeue -h -w $(hostname -s) -o %i 2>/dev/null | grep -v -c "^$SLURM_JOB_ID\$" || true)
 T0=$(date +%s.%N)
 set +e
 srun --mpi=pmi2 --ntasks=$SLURM_NTASKS --cpus-per-task=1 --cpu-bind=cores --distribution=block:cyclic --kill-on-bad-exit=1 \
@@ -209,7 +216,7 @@ grep -q 'MAIN: DONE' croco.out || ST=${ST/#0/99}
 if grep -Eqi 'blow[[:space:]*_-]*up|segmentation fault|forrtl: severe|error termination' croco.out croco.err; then ST=98; fi
 FIRST=$(grep -m1 -E '^[0-9.]+ +[0-9]+ +[0-9]+\.[0-9]+' croco.out.ts | cut -d' ' -f1)
 FP=$(grep -E '^ *[0-9]+ +[0-9]+\.[0-9]+ +[0-9.E+-]+ +[0-9.E+-]+' croco.out | tail -n 3 | md5sum | cut -c1-8)
-echo "name=$NAME layout=$L job=$SLURM_JOB_ID status=$ST ranks=$SLURM_NTASKS nodes=$SLURM_JOB_NUM_NODES nodelist=$SLURM_JOB_NODELIST fingerprint=$FP $(awk -v a=$T0 -v b=$T1 -v f=${FIRST:-0} -v h=@HOURS@ 'BEGIN{printf "wall_s=%.0f init_s=%.0f s_per_model_day=%.0f", b-a, (f>0?f-a:-1), (f>0?(b-f)*24/h:-1)}')" | tee EVIDENCE/result.txt
+echo "name=$NAME layout=$L job=$SLURM_JOB_ID status=$ST ranks=$SLURM_NTASKS nodes=$SLURM_JOB_NUM_NODES nodelist=$SLURM_JOB_NODELIST fingerprint=$FP load_at_start=$LOAD other_jobs_on_node=$OTHER $(awk -v a=$T0 -v b=$T1 -v f=${FIRST:-0} -v h=@HOURS@ 'BEGIN{printf "wall_s=%.0f init_s=%.0f s_per_model_day=%.0f", b-a, (f>0?f-a:-1), (f>0?(b-f)*24/h:-1)}')" | tee EVIDENCE/result.txt
 exit $ST
 '''
 
@@ -233,6 +240,13 @@ def cfg():
             log.append(f'D{lev} {h:15s} {" | ".join(old)} -> {" | ".join(nw)}')
         (d / f'croco.in{sfx}').write_text('\n'.join(lines))
     print('timing-run croco.in changes (from the N3e day_ref run):\n  ' + '\n  '.join(log), flush=True)
+    return n3
+
+
+def load_n3():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('n3s', HOME / 'n3_smoke.py'); n3 = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(HOME)); spec.loader.exec_module(n3)
     return n3
 
 
@@ -320,16 +334,74 @@ def rstatus():
             print(f'{name}: no result yet'); continue
         kv = dict(x.split('=', 1) for x in f.read_text().split() if '=' in x)
         rows.append(kv)
-    print('\nname       layout ranks nodes status  s/model-day  core-h/model-day  wall_s init_s  fingerprint')
+    print('\nname       layout ranks nodes status  s/model-day  core-h/model-day  wall_s init_s  fingerprint  node            load other_jobs')
     for kv in sorted(rows, key=lambda k: float(k['s_per_model_day']) if k['status'] == '0' else 1e9):
         spd = float(kv['s_per_model_day'])
         print(f"{kv['name']:10s} {kv['layout']:6s} {kv['ranks']:>5s} {kv['nodes']:>5s} {kv['status']:>6s} {spd:12.0f} {spd * int(kv['ranks']) / 3600:17.1f} "
-              f"{kv['wall_s']:>7s} {kv['init_s']:>6s}  {kv['fingerprint']}")
+              f"{kv['wall_s']:>7s} {kv['init_s']:>6s}  {kv['fingerprint']}  {kv['nodelist'][:15]:15s} {kv.get('load_at_start', '-'):>5s} {kv.get('other_jobs_on_node', '-'):>3s}")
+    import statistics
+    by = {}
+    for kv in rows:
+        if kv['status'] == '0':
+            by.setdefault((kv['layout'], kv['ranks'], kv['nodes'], kv['name'].endswith('x')), []).append(float(kv['s_per_model_day']))
+    print('\nper layout (successful runs): fastest and median s per model day, hours per model day and core-hours per model day at the fastest')
+    print('layout ranks nodes whole-node runs fastest median  h/day core-h/day')
+    for (lay, rk, nd, ex), v in sorted(by.items(), key=lambda x: min(x[1])):
+        print(f'{lay:6s} {rk:>5s} {nd:>5s} {"yes" if ex else "no":>10s} {len(v):4d} {min(v):7.0f} {statistics.median(v):6.0f} {min(v) / 3600:6.2f} {min(v) * int(rk) / 3600:9.1f}')
     for name, jid in j.items():
         rd = N4 / 'runs' / name / jid
         if (rd / 'EVIDENCE/result.txt').exists() and 'status=0' not in (rd / 'EVIDENCE/result.txt').read_text():
             sh(f'grep -n -E "BLOW|VMAX|IMAX|NODE|IINT|ERROR" {rd}/croco.out | head -8; head -c 400 {rd}/croco.err', 12)
 
 
+NEW = ['3x32', '2x48']
+REPEAT = ['4x24', '8x12', '12x8', '6x16', '3x32', '2x48']
+
+
+def more():
+    js, mj = N4 / 'runs.json', N4 / 'more.json'
+    req(js.exists() and not mj.exists(), 'N4c runs missing, or N4e already submitted (use the status step)')
+    n3 = load_n3()
+    try:
+        d2check(n3)
+    except Exception as e:
+        print('D2 check failed:', repr(e), flush=True)
+    print('\nlayout   ranks   largest tile (xi x eta interior cells) D0 / D1 / D2')
+    for lay in NEW:
+        t = tiles(lay)
+        print(f'  {lay:6s} {eval(lay.replace("x", "*")):5d}   ' + ' / '.join(f'{a} x {b}' for a, b in t.values()))
+        req(min(min(v) for v in t.values()) >= 8, f'{lay}: a tile is smaller than 8 cells')
+    import shutil
+    shutil.copyfile(Path(__file__).resolve(), HOME / 'n4_bench.py')
+    s = N4 / 'run2.slurm'
+    s.write_text(RUN.replace('@N4@', str(N4)).replace('@N3@', str(N3)).replace('@NB@', str(n3.nb32_run()))
+                 .replace('@MODULES@', MODULES).replace('@HOURS@', str(HOURS)))
+    r = subprocess.run(['bash', '-n', str(s)], capture_output=True, text=True)
+    req(r.returncode == 0, r.stderr)
+
+    def sb(*a):
+        r = subprocess.run(['sbatch', '--parsable', *a], capture_output=True, text=True)
+        req(r.returncode == 0, f'sbatch {a}: {r.stderr}')
+        return r.stdout.strip().split(';')[0]
+    built = {}
+    for lay in NEW:
+        req(not (N4 / 'builds' / lay / 'EXE').exists(), f'{lay} already built')
+        built[lay] = sb(f'--job-name=ONEST_b{lay}', str(N4 / 'build.slurm'), lay)
+    print('builds', built, flush=True)
+    jobs = {}
+    for k in ('c', 'd', 'e'):
+        for lay in REPEAT:
+            dep = [f'--dependency=afterok:{built[lay]}'] if lay in built else []
+            name = f'r{lay}{k}'
+            jobs[name] = sb(f'--job-name=ONEST_{name}', '--nodes=1', '--ntasks-per-node=96', '--mem=160G', *dep, str(s), name, lay)
+    for lay in ('4x24', '8x12'):
+        name = f'r{lay}x'
+        jobs[name] = sb(f'--job-name=ONEST_{name}', '--nodes=1', '--ntasks-per-node=96', '--mem=0', '--exclusive', str(s), name, lay)
+    mj.write_text(json.dumps({'builds': built, 'runs': jobs}))
+    allj = json.loads(js.read_text()); allj.update(jobs); js.write_text(json.dumps(allj))
+    print('SUBMITTED', len(jobs), 'timing runs:', ' '.join(f'{k} {v}' for k, v in jobs.items()))
+    print('(names ending x run alone on a whole node and may wait long; the others start when a shared node is free)')
+
+
 if __name__ == '__main__':
-    {'builds': builds, 'status': status, 'runs': runs, 'rstatus': rstatus}[sys.argv[1] if len(sys.argv) > 1 else 'status']()
+    {'builds': builds, 'status': status, 'runs': runs, 'rstatus': rstatus, 'more': more}[sys.argv[1] if len(sys.argv) > 1 else 'status']()
