@@ -47,3 +47,5 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N5c | [step_N5c_diag.sh](step_N5c_diag.sh) | once, a few minutes | Checks whether the child sponge settings took effect (CROCO log lines, compiled keys, croco.in.2) and describes, hour by hour, where and how the D2 surface jets start in the blendsm run. Read-only |
 | N6a | [step_N6a_mix.sh](step_N6a_mix.sh) | once | Builds the 4x24 executable with UV_VIS2 and queues four 1-day runs on the blendsm grids: akv (background vertical mixing), visc (lateral viscosity D1 10, D2 2 m2/s), visc_hi (20 / 5), visc_akv. Writes only under n6_mix |
 | N6b | [step_N6b_mix_status.sh](step_N6b_mix_status.sh) | repeatable | Job states and hourly fastest currents of each N6 run next to the N5 blendsm run, without waiting. Read-only |
+| N7a | [step_N7a_3day.sh](step_N7a_3day.sh) | once | One 3-model-day run with the N6 visc setup, history every 3 h, restart at the end. Writes only under n7_3day |
+| N7b | [step_N7b_3day_status.sh](step_N7b_3day_status.sh) | repeatable | Job state, checks and the 3-hourly current summary of the N7 run. Read-only |
