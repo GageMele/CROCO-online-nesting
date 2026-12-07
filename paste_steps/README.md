@@ -49,3 +49,5 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N6b | [step_N6b_mix_status.sh](step_N6b_mix_status.sh) | repeatable | Job states and hourly fastest currents of each N6 run next to the N5 blendsm run, without waiting. Read-only |
 | N7a | [step_N7a_3day.sh](step_N7a_3day.sh) | once | One 3-model-day run with the N6 visc setup, history every 3 h, restart at the end. Writes only under n7_3day |
 | N7b | [step_N7b_3day_status.sh](step_N7b_3day_status.sh) | repeatable | Job state, checks and the 3-hourly current summary of the N7 run. Read-only |
+| N8a | [step_N8a_nudge.sh](step_N8a_nudge.sh) | once | Prints how CROCO read the D2 boundary settings in N7 and D2 vs D1 box-mean sea level, then queues two 3-day runs with the offline Fix A nudging on D2 (nudge: with viscosity; nudge_novisc: without). Writes only under n8_nudge |
+| N8b | [step_N8b_nudge_status.sh](step_N8b_nudge_status.sh) | repeatable | Job states, current summaries and D2 vs D1 sea level of the N8 runs. Read-only |
