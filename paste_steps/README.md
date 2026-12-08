@@ -51,3 +51,5 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N7b | [step_N7b_3day_status.sh](step_N7b_3day_status.sh) | repeatable | Job state, checks and the 3-hourly current summary of the N7 run. Read-only |
 | N8a | [step_N8a_nudge.sh](step_N8a_nudge.sh) | once | Prints how CROCO read the D2 boundary settings in N7 and D2 vs D1 box-mean sea level, then queues two 3-day runs with the offline Fix A nudging on D2 (nudge: with viscosity; nudge_novisc: without). Writes only under n8_nudge |
 | N8b | [step_N8b_nudge_status.sh](step_N8b_nudge_status.sh) | repeatable | Job states, current summaries and D2 vs D1 sea level of the N8 runs. Read-only |
+| N9a | [step_N9a_bio.sh](step_N9a_bio.sh) | once, after the NPZD work has made the July 2024 D0 bio files | Checks the D0 bio start and boundary files, then queues the AGRIF NPZD build (N6 source plus the D0 G3k biology), the child bio initial files and one 3-day run on the N8 setup. Writes only under n9_bio |
+| N9b | [step_N9b_bio_status.sh](step_N9b_bio_status.sh) | repeatable | Build and inputs logs, run state, bio tracer checks on all grids, physics vs N8 and cost. Read-only |
