@@ -1,6 +1,7 @@
 #!/bin/bash
 # Step N9a: 3-day online-nested NPZD functional test (needs the July 2024 D0 bio start and boundary files from the NPZD work)
 P=/ibex/project/c2383/CROCO_SETUP; PY=$P/ENVS/croco_pyenv/bin/python
+echo "N8 D0 start:"; grep -A2 "^initial:" $P/WORK/ONLINE_NEST_R1/n8_nudge/cfg/nudge/croco.in
 cat > ~/n9_bio.py <<'PYEOF'
 #!/usr/bin/env python3
 """Online nesting (AGRIF) D0 > D1 > D2, step N9: 3-day functional test with the NPZD biogeochemistry on all grids.
@@ -423,13 +424,15 @@ def submit():
         n3.req(not miss, f'{RST} lacks {miss}')
         print(f'D0 bio start: {d.dimensions["time"].size} record(s); ' + ', '.join(
             f'{k} {float(np.nanmin(np.ma.filled(d[k][0], np.nan))):.3g}..{float(np.nanmax(np.ma.filled(d[k][0], np.nan))):.3g}' for k in BIO), flush=True)
-    ref = Path(n3.initial_of((n3.nb32_run() / 'croco.in').read_text())[1])
-    nrrec = n3.initial_of((n3.nb32_run() / 'croco.in').read_text())[0]
+    # the D0 start N8 actually used (its croco.in), not whichever nb32 run is newest now
+    nrrec, ref = n3.initial_of((N8 / 'cfg/nudge/croco.in').read_text())
     with Dataset(RST) as d, Dataset(ref) as r:
         diff = max(float(np.abs(np.ma.filled(d[k][0], 0.) - np.ma.filled(r[k][nrrec - 1], 0.)).max()) for k in PHYS)
         tv = 'scrum_time' if 'scrum_time' in d.variables else 'time'
         print(f'D0 bio start vs the nb32 restart N8 used ({ref} record {nrrec}): physics max |diff| {diff:.2e}; '
               f'time {float(d[tv][0]):.0f} vs {float(r[tv][nrrec - 1]):.0f} s', flush=True)
+    n3.req(diff == 0, f'the D0 bio start is not the restart N8 started from ({ref} record {nrrec}): ask the NPZD work '
+                      f'for a start file pinned to that file and record')
     with Dataset(BRY) as d:
         bb = sorted(v for v in d.variables if any(v.startswith(k + '_') for k in BIO))
         print(f'D0 bio boundary: {len(bb)} bio variables, e.g. {bb[:4]}', flush=True)
@@ -496,5 +499,5 @@ if __name__ == '__main__':
     else:
         {'submit': submit, 'inputs': inputs, 'status': status}[cmd]()
 PYEOF
-echo "$(sha256sum ~/n9_bio.py | cut -c1-16) (expected 071a98c9e0289fcb)"
+echo "$(sha256sum ~/n9_bio.py | cut -c1-16) (expected e14de10ebf04042e)"
 cd ~ && $PY -B ~/n9_bio.py submit 2>&1 | cut -c1-600
