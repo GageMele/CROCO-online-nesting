@@ -415,7 +415,7 @@ def check(rd):
 def submit():
     js = N9 / 'jobs.json'
     n3.req(not js.exists(), f'{js} exists: already submitted (use the status step)')
-    for f in (RST, BRY):
+    for f in (BIOIN / 'INPUTS_OK', RST, BRY):
         n3.req(f.exists(), f'{f} not there yet: the NPZD work makes it (D0 bio start and boundary for July 2024)')
     from netCDF4 import Dataset
     with Dataset(RST) as d:
@@ -496,5 +496,5 @@ if __name__ == '__main__':
     else:
         {'submit': submit, 'inputs': inputs, 'status': status}[cmd]()
 PYEOF
-echo "$(sha256sum ~/n9_bio.py | cut -c1-16) (expected 3ad18787f5e46a1a)"
+echo "$(sha256sum ~/n9_bio.py | cut -c1-16) (expected 071a98c9e0289fcb)"
 cd ~ && $PY -B ~/n9_bio.py submit 2>&1 | cut -c1-600

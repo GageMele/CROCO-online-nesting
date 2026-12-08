@@ -411,7 +411,7 @@ def check(rd):
 def submit():
     js = N9 / 'jobs.json'
     n3.req(not js.exists(), f'{js} exists: already submitted (use the status step)')
-    for f in (RST, BRY):
+    for f in (BIOIN / 'INPUTS_OK', RST, BRY):
         n3.req(f.exists(), f'{f} not there yet: the NPZD work makes it (D0 bio start and boundary for July 2024)')
     from netCDF4 import Dataset
     with Dataset(RST) as d:
