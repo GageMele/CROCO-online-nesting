@@ -1,9 +1,9 @@
 #!/bin/bash
-# Step N9c: where the small bio negatives of N9 are (read-only, login node, a few minutes)
-P=/ibex/project/c2383/CROCO_SETUP; PY=$P/ENVS/croco_pyenv/bin/python
+# Step N9c: where the small bio negatives of N9 are. Read-only analysis, run as a small batch job (nothing analytical on the login node)
+P=/ibex/project/c2383/CROCO_SETUP; PY=$P/ENVS/croco_pyenv/bin/python; L=$P/WORK/ONLINE_NEST_R1/n9_bio/logs
 cat > ~/n9c_neg.py <<'PYEOF'
 #!/usr/bin/env python3
-"""Online nesting step N9c (login node, read-only, a few minutes): where the N9 bio negatives are.
+"""Online nesting step N9c (small batch job, read-only, a few minutes): where the N9 bio negatives are.
 
 N9 (3-day nested NPZD, job 57561896) ran clean with physics bit-identical to N8, but NO3 dipped to -0.017 in D1
 (574 cell-records < -1e-3), -0.004 in D2 (148) and -0.002 in D0 (5), and O2 to -0.14 in D1 (8). The column clip
@@ -52,5 +52,9 @@ for k, sfx in ((0, ''), (1, '.1'), (2, '.2')):
                 print(f'    {v:+.4f} at hour {3 * r}, level {q}, {g["lon_rho"][j, i]:.4f}E {g["lat_rho"][j, i]:.4f}N, h {g["h"][j, i]:.0f} m, '
                       f'{edge[j, i]} cells from edge', flush=True)
 PYEOF
-echo "$(sha256sum ~/n9c_neg.py | cut -c1-16) (expected 5ab38339bd0a1a91)"
-$PY -B ~/n9c_neg.py 2>&1 | cut -c1-500
+echo "$(sha256sum ~/n9c_neg.py | cut -c1-16) (expected fb4463e12d0055fa)"
+cp ~/n9c_neg.py $P/WORK/ONLINE_NEST_R1/n9c_neg.py
+J=$(sbatch --parsable --job-name=ONEST_n9cneg --account=pi-foxmd --partition=batch --ntasks=1 --cpus-per-task=1 --mem=32G --time=00:30:00 \
+    --output=$L/ONEST_n9cneg_%j.out --wrap="module purge; module load intel/2022.3 openmpi/4.1.4/intel2022.3 netcdf/4.9.1_intel22; $PY -B $P/WORK/ONLINE_NEST_R1/n9c_neg.py")
+echo "SUBMITTED n9c $J (about 5 min once started). Read the result with:"
+echo "cut -c1-500 $L/ONEST_n9cneg_$J.out"

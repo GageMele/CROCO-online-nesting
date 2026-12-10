@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Online nesting step N9c (login node, read-only, a few minutes): where the N9 bio negatives are.
+"""Online nesting step N9c (small batch job, read-only, a few minutes): where the N9 bio negatives are.
 
 N9 (3-day nested NPZD, job 57561896) ran clean with physics bit-identical to N8, but NO3 dipped to -0.017 in D1
 (574 cell-records < -1e-3), -0.004 in D2 (148) and -0.002 in D0 (5), and O2 to -0.14 in D1 (8). The column clip
