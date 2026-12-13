@@ -11,7 +11,7 @@ Result of steps N1 to N9 (details in the [status table](../README.md#status) and
 | Nesting | AGRIF one-way (`AGRIF` defined, `AGRIF_2WAY` not), `EXACT_RESTART` off | N3 |
 | Grids | D0 576 × 448 (1 km), D1 360 × 505 (200 m), D2 260 × 420 (40 m), 32 levels, θs 7, θb 2, hc 200 m, Vtransform 2 | N2d |
 | Child depths | "blendsm": D1 depths blended to D0 over its outer 20 cells (rx0 ≤ 0.195), D2 blended to D1 over 20 cells and smoothed to rx0 ≤ 0.12 | N5 |
-| Time steps | D0 60 s; D1 5 s (refinement 12); D2 1.67 s (refinement 3 in D1); NDTFAST 30 | N3c, N3e (D1 10 s and D2 2.5 s blew up before the N6/N8 fixes, not retested) |
+| Time steps | D0 60 s; D1 5 s (refinement 12); D2 2.5 s (refinement 2 in D1); NDTFAST 30 | N10: D1 10 s still blows up with the N6/N8 fixes (VMAX 392 m/s within minutes). D2 2.5 s is stable, leaves D0 and D1 bit-identical, and its D2 difference from the 1.67 s run is smaller than the layout noise at 24/48/72 h (ratios 0.17–1.12, shrinking with time); box SST within 0.04 °C; D2-vs-D1 sea level rms 4.9 mm; no cell > 1.5 m/s after hour 12. The rule was fixed before the runs. |
 | Lateral viscosity | `UV_VIS2` compiled; VISC2 D0 0, D1 10, D2 2 m²/s | N6: stops the blow-up and the D1 north-edge jet; 20 / 5 was worse for D2 |
 | D2 boundary nudging | `nudg_cof` 0.0833 1 0.0833 1 (2 h in, 1 day out) in croco.in.2 | N8: removes the D2 surface jets; D2 sea level follows D1 within 3.7 mm rms |
 | MPI | 96 ranks on one Turin node, 4 × 24 (built per layout: AGRIF uses one split for all grids) | N4: fastest of 9 layouts; 2 nodes were slower |
@@ -33,8 +33,9 @@ and `vertical_mixing:` Akv_bak / Akt_bak (KPP sets its own background). Changing
 
 | | Wall time per model day (96 ranks) | Per model year, one node |
 |---|---|---|
-| Physics | 1.0–1.4 h (node-dependent) | 15–21 days |
-| With NPZD | about 2.2× physics (one run): 2.2–3 h | 35–45 days |
+| Physics, D2 1.67 s | 1.0–1.4 h (node-dependent) | 15–21 days |
+| Physics, D2 2.5 s (adopted) | 0.81 h measured (one run); about 0.8–1.1 h expected | 12–17 days |
+| With NPZD | about 2.2× physics (one run at 1.67 s); about 1.8–2.4 h expected at 2.5 s | 27–37 days |
 
 Work share by cells × steps: D2 about 62%, D1 34%, D0 4%.
 
@@ -47,6 +48,6 @@ fields only bring it to about 3–5 TB.
 1. Run years **in parallel**, one node per stream: each year starts from the standalone D0 run's restart about one
    month early (D1 and D2 interpolated from it, as in N3/N9), and that month is discarded as child spin-up. Five years
    take about the time of one year plus a month, for about 8% more compute.
-2. Optional speed-ups to test first: D1 at 10 s and D2 at 2–2.5 s with the N6/N8 fixes (up to about 20% faster);
-   a smaller D2 if its outer parts are not needed.
+2. Time steps tested (N10): D2 2.5 s adopted (about 20–25% faster, accuracy within layout noise); D1 10 s rejected
+   (unstable). A smaller D2 remains an option if its outer parts are not needed.
 3. Before production: a month-long nested check with the final settings and output plan.
