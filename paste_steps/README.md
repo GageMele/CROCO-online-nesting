@@ -56,3 +56,5 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N9c | [step_N9c_neg.sh](step_N9c_neg.sh) | once, a 5-minute batch job | Where the small N9 bio negatives are: count, edge distance, s-level, depth and worst points per grid. Read-only |
 | N10a | [step_N10a_dt.sh](step_N10a_dt.sh) | once | Time-step test: an 8x12 UV_VIS2 build (layout-noise reference), five 3-day runs (noise8x12, d1dt10, d2dt25, d1dt10_d2dt2, d1dt10_d2dt25) and a comparison job against N8 with a pass rule fixed in advance. Writes only under n10_dt |
 | N10b | [step_N10b_dt_status.sh](step_N10b_dt_status.sh) | repeatable | Job states, timings, current summaries and the comparison table. Reads logs only |
+| N11a | [step_N11a_month.sh](step_N11a_month.sh) | once | Month check: July 2024 at D2 1.67 s and D2 2.5 s side by side (same build, layout, forcing and restart as N8), then a comparison job with a pass rule fixed in advance. Checks the batch time limit first |
+| N11b | [step_N11b_month_status.sh](step_N11b_month_status.sh) | repeatable | Job states, progress, daily current tables and the comparison verdict. Reads logs only |
