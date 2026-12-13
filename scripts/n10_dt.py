@@ -156,7 +156,12 @@ def compare():
         for k in (0, 1, 2):
             for h in CHECK_HOURS:
                 x, nz = rows[(name, k, h)], rows.get(('noise8x12', k, h))
-                rat = {f: x[f] / nz[f] if nz and nz[f] > 0 else float('nan') for f in ('sst', 'speed', 'zeta')}
+                # Ratio to layout noise. When both the run and the noise run are exactly identical to N8
+                # (as on D0, which neither the child time step nor the layout changes), the ratio is 0/0;
+                # an identical field is a pass, so it is reported as 0 rather than NaN. A nonzero
+                # difference against zero noise stays NaN and fails, because NaN <= 1.5 is False.
+                rat = {f: (x[f] / nz[f] if nz[f] > 0 else (0. if x[f] == 0 else float('nan'))) if nz else float('nan')
+                       for f in ('sst', 'speed', 'zeta')}
                 ok &= all(v <= 1.5 for v in rat.values()) and abs(x['sst_mean_diff']) <= 0.05
                 print(f'{name:14s} D{k} h{h:2d}: SST {x["sst"]:.4f} ({rat["sst"]:.2f}), speed {x["speed"]:.4f} ({rat["speed"]:.2f}), '
                       f'zeta {x["zeta"]:.4f} ({rat["zeta"]:.2f}); box SST diff {x["sst_mean_diff"]:+.4f}', flush=True)
