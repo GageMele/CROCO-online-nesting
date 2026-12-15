@@ -58,3 +58,4 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N10b | [step_N10b_dt_status.sh](step_N10b_dt_status.sh) | repeatable | Job states, timings, current summaries and the comparison table. Reads logs only |
 | N11a | [step_N11a_month.sh](step_N11a_month.sh) | once | Month check: July 2024 at D2 1.67 s and D2 2.5 s side by side (same build, layout, forcing and restart as N8), then a comparison job with a pass rule fixed in advance. Checks the batch time limit first |
 | N11b | [step_N11b_month_status.sh](step_N11b_month_status.sh) | repeatable | Job states, progress, daily current tables and the comparison verdict. Reads logs only |
+| N11c | [step_N11c_fast.sh](step_N11c_fast.sh) | once | One batch job: reruns the N11 comparison so parts 2-4 run (both runs had the same D1 fast cells), then locates the D1 fast cells of days 27-30 (edge zone or interior, levels, depths) next to the parent D0 and the wind stress |

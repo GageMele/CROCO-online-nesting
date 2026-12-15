@@ -160,8 +160,13 @@ def compare():
         fast = [x for x in log.read_text(errors='replace').splitlines() if x.startswith('FAST_CELLS_AFTER_12H=')] if log.exists() else []
         verdict[f'1_{n}_finished_no_fast_cells'] = bool(ok and fast and fast[-1].split('=')[1] == '0')
         print(f'{n}: {res.read_text().strip() if res.exists() else "no result"}; {fast[-1] if fast else "no daily table"}', flush=True)
-    if not all(verdict.values()):
-        print('VERDICT ' + json.dumps(verdict) + ' -> a run did not finish cleanly; nothing more to compare', flush=True)
+    # Only a run that did not finish stops the comparison. Fast cells (rule part 1) are reported in the verdict but the
+    # remaining parts still run: in N11 both runs had the same D1 fast cells on days 27-30 (D1 does not depend on the
+    # D2 step), so parts 2-4 are what separate the two D2 time steps.
+    finished = {n: (d / 'EVIDENCE/result.txt').exists() and 'status=0' in (d / 'EVIDENCE/result.txt').read_text()
+                for n, d in rd.items()}
+    if not all(finished.values()):
+        print('VERDICT ' + json.dumps(verdict) + ' -> a run did not finish; nothing more to compare', flush=True)
         return
     a, b = rd['dt25'], rd['dt167']
 
@@ -230,6 +235,7 @@ def compare():
         last = buf.getvalue().strip().splitlines()[-1]
         print(f'{name}: {last}', flush=True)
         verdict[f'4_{name}_zeta_vs_D1'] = float(last.split('rms difference ')[1].split()[0]) < 0.01
+    verdict['time_step_parts_2_to_4'] = all(v for k, v in verdict.items() if not k.startswith('1_'))
     verdict['PASS_dt25'] = all(verdict.values())
     print('VERDICT ' + json.dumps(verdict), flush=True)
 
