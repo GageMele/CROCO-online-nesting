@@ -62,3 +62,5 @@ The Python inside each step is identical to the file in [`../scripts/`](../scrip
 | N12a | [step_N12a_d1nudge.sh](step_N12a_d1nudge.sh) | once | July 2024 month run with Fix A nudging (2 h in / 1 day out) on D1, N11 dt25 otherwise, then a comparison job with a pass rule fixed in advance |
 | N12b | [step_N12b_d1nudge_status.sh](step_N12b_d1nudge_status.sh) | repeatable | Job states, progress, daily current table and the comparison with N11 dt25. Reads logs only |
 | N12c | [step_N12c_fast.sh](step_N12c_fast.sh) | once | One batch job: the fast-cell locator (n11c_d1fast.py, now taking a run folder and day window) over all 31 days of the N12 run and of N11 dt25, with the fastest D1 current of each day, where it sits, and the wind |
+| N13a | [step_N13a_d1split.sh](step_N13a_d1split.sh) | once | The two halves of Fix A on D1, one July month each: tracers only (tnudge) and momentum only (mnudge); with N11 (neither) and N12 (both) this completes a 2 x 2 test. Comparison with a pass rule fixed in advance |
+| N13b | [step_N13b_d1split_status.sh](step_N13b_d1split_status.sh) | repeatable | Job states, progress, daily current tables and the comparison. Reads logs only |
