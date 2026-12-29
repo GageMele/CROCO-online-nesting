@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Online nesting step N11c: where and why D1 has currents > 1.5 m/s on days 27-30 of the July 2024 month runs.
 
-    PY -B n11c_d1fast.py            (batch job; reads the N11 dt25 run and the standalone D0 run, writes nothing)
+    PY -B n11c_d1fast.py                       (batch job; N11 dt25 run, days 25-31; writes nothing)
+    PY -B n11c_d1fast.py RUN_DIR FIRST LAST    (batch job; any month run folder and day window, e.g. the N12 run)
 
 Both N11 runs show the same D1 fast cells (D1 does not depend on the D2 step), up to 2.09 m/s and 2457 cells. Before
 deciding anything we need to know whether this is an edge / sponge artefact like the N5 D1 north-edge jet, a
@@ -42,8 +43,13 @@ def speed3d(d, r):
 def main():
     from netCDF4 import Dataset
     import json
-    j = json.loads((m.N11 / 'jobs.json').read_text())
-    rd = m.N11 / 'runs/dt25' / j['dt25']
+    global FIRST_DAY, LAST_DAY
+    if len(sys.argv) == 4:                      # any run folder and day window
+        rd, FIRST_DAY, LAST_DAY = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+    else:                                       # default: the N11 dt25 run, as in step N11c
+        j = json.loads((m.N11 / 'jobs.json').read_text())
+        rd = m.N11 / 'runs/dt25' / j['dt25']
+    print(f'run {rd}, model days {FIRST_DAY}-{LAST_DAY}', flush=True)
     g = n3.grid(rd / 'CROCO_FILES/croco_grd.nc.1')
     M, L = g['h'].shape
     wet = (g['mask_rho'] > 0)[1:-1, 1:-1]
@@ -74,9 +80,15 @@ def main():
         print('day.hh | cells, in edge zone, nearest edge (cells) and side | s-levels (0 = bottom) min-max, '
               'depth m min-max | fastest: m/s, lon, lat, edge dist, s-level, depth, surface speed there | D0 there')
         allfast = []
+        daymax = {}                             # model day -> (speed, edge distance, side, s-level, depth, lon, lat)
         for r in recs:
             s = speed3d(d, r)
             s = np.where(wet[None], s, 0.)
+            km, ym, xm = np.unravel_index(np.argmax(s), s.shape)
+            dd = int(np.ceil(t[r] - t0 - 1e-9))
+            if s.max() > daymax.get(dd, (0,))[0]:
+                daymax[dd] = (float(s.max()), int(edge[ym, xm]), str(side[ym, xm]), int(km), float(h[ym, xm]),
+                              float(lon[ym, xm]), float(lat[ym, xm]))
             f = s > FAST
             if not f.any():
                 continue
@@ -105,6 +117,11 @@ def main():
                   f'{edge[yy, xx]:3d} {kk:2d} {h[yy, xx]:6.0f} {s[-1, yy, xx]:.2f} | {par}', flush=True)
             if hc is None or s.max() > hc[0]:
                 hc = (s.max(), r, kk, yy, xx)
+        print('\n--- fastest D1 current of each model day: m/s, edge distance (cells), nearest side, s-level (31 = top), '
+              'depth m, lon, lat')
+        for dd in sorted(daymax):
+            x = daymax[dd]
+            print(f'day {dd:2d}: {x[0]:.2f} {x[1]:4d} {x[2]:5s} {x[3]:2d} {x[4]:6.0f} {x[5]:.3f} {x[6]:.3f}', flush=True)
         if allfast:
             tot, ez = sum(a[1] for a in allfast), sum(a[2] for a in allfast)
             print(f'TOTAL fast-cell records {len(allfast)}, cell-records {tot}, in the edge zone {ez} ({100 * ez / tot:.0f}%)')
